@@ -1,0 +1,29 @@
+# Example: check a single bid document on every push / pull request.
+# Copy into .github/workflows/ of the repository that holds your documents.
+name: TenderGuard check
+
+on:
+  push:
+    paths: ["docs/**"]
+  pull_request:
+    paths: ["docs/**"]
+
+jobs:
+  check-bid:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check bid document
+        id: tenderguard
+        uses: arcstanx-dot/tenderguard-action@v1
+        with:
+          mode: check
+          file: docs/bid.docx
+          role: bid
+          fail-on: high        # high | warning | never
+          # strict: "true"     # also fail when coverage is partial
+          # version: "0.4.0"   # pin tenderguard-cn (default: latest)
+
+      # The Markdown/JSON/HTML report is in the job summary and uploaded
+      # as the "tenderguard-report" artifact, even when the check fails.
