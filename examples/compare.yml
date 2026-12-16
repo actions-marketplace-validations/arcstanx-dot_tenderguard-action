@@ -1,0 +1,31 @@
+# Example: cross-check a bid against the tender (plus amendments).
+# Copy into .github/workflows/ of the repository that holds your documents.
+name: TenderGuard compare
+
+on:
+  push:
+    paths: ["docs/**"]
+  pull_request:
+    paths: ["docs/**"]
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compare bid against tender
+        uses: arcstanx-dot/tenderguard-action@v1
+        with:
+          mode: compare
+          tender-file: docs/tender.pdf
+          bid-file: docs/bid.pdf
+          amendment-files: |
+            docs/amendment-1.pdf
+            docs/amendment-2.pdf
+          bid-extra-files: |
+            docs/bid-commercial.pdf
+            docs/bid-technical.pdf
+          section: 第一标段
+          fail-on: high
+          strict: "true"
