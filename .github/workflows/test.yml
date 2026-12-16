@@ -1,0 +1,43 @@
+name: test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install --disable-pip-version-check pytest pyyaml
+      - name: Validate action.yml and run.sh
+        run: python -m pytest tests -q
+
+  self-test:
+    # Dogfood the action itself against the fictional samples.
+    # fail-on: never keeps the job green; the report still lands in the
+    # job summary and as an artifact.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check sample bid
+        uses: ./
+        with:
+          mode: check
+          file: examples/sample-bid.md
+          role: bid
+          fail-on: never
+          artifact-name: tenderguard-sample-check
+      - name: Compare sample tender vs bid
+        uses: ./
+        with:
+          mode: compare
+          tender-file: examples/sample-tender.md
+          bid-file: examples/sample-bid.md
+          fail-on: never
+          report-dir: tenderguard-compare-report
+          artifact-name: tenderguard-sample-compare
