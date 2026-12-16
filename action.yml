@@ -1,0 +1,175 @@
+name: "TenderGuard-CN Check"
+description: "Offline compliance check for Chinese tender/bid documents in CI: rejection risks, inconsistencies, placeholders. No uploads, no API key."
+author: "arcstanx-dot"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  mode:
+    description: "check = single document; compare = tender vs bid cross-check"
+    required: false
+    default: "check"
+  file:
+    description: "Document to check (mode=check). PDF/DOCX/XLSX/TXT/MD/CSV"
+    required: false
+    default: ""
+  role:
+    description: "Document role (mode=check): auto, tender, bid, amendment, report, template"
+    required: false
+    default: "auto"
+  tender-file:
+    description: "Tender document (mode=compare)"
+    required: false
+    default: ""
+  bid-file:
+    description: "Bid document (mode=compare)"
+    required: false
+    default: ""
+  amendment-files:
+    description: "Amendment/clarification files (mode=compare), one path per line"
+    required: false
+    default: ""
+  bid-extra-files:
+    description: "Extra bid files, e.g. commercial/technical volumes (mode=compare), one path per line"
+    required: false
+    default: ""
+  section:
+    description: "Lot/section to scope the comparison to (mode=compare), e.g. 第一标段"
+    required: false
+    default: ""
+  fail-on:
+    description: "Severity that fails the job: high, warning, or never (report only; unparseable documents still fail with exit code 2)"
+    required: false
+    default: "high"
+  strict:
+    description: "Fail when coverage is partial (fields not extracted / not checked)"
+    required: false
+    default: "false"
+  version:
+    description: "tenderguard-cn version to install from PyPI (empty = latest)"
+    required: false
+    default: ""
+  extras:
+    description: "PyPI extras for tenderguard-cn: all (pdf+docx+xlsx), pdf, pdf-mupdf, docx, xlsx, comma-separated, or empty for txt/md/csv only"
+    required: false
+    default: "all"
+  python-version:
+    description: "Python version for actions/setup-python"
+    required: false
+    default: "3.12"
+  report-dir:
+    description: "Directory that receives report.md / report.json / report.html"
+    required: false
+    default: "tenderguard-report"
+  upload-artifact:
+    description: "Upload the report directory as a workflow artifact (even when the check fails)"
+    required: false
+    default: "true"
+  artifact-name:
+    description: "Artifact name for the uploaded report"
+    required: false
+    default: "tenderguard-report"
+
+outputs:
+  exit-code:
+    description: "TenderGuard exit code: 0 = pass, 1 = findings at/above fail-on (or partial coverage with strict), 2 = usage error or document could not be fully parsed"
+    value: ${{ steps.run.outputs.exit-code }}
+  report-md:
+    description: "Path to the Markdown report"
+    value: ${{ steps.run.outputs.report-md }}
+  report-json:
+    description: "Path to the JSON report"
+    value: ${{ steps.run.outputs.report-json }}
+  report-html:
+    description: "Path to the single-file HTML report"
+    value: ${{ steps.run.outputs.report-html }}
+  high:
+    description: "Number of high-severity findings (empty if the report could not be produced)"
+    value: ${{ steps.run.outputs.high }}
+  warning:
+    description: "Number of warning findings (empty if the report could not be produced)"
+    value: ${{ steps.run.outputs.warning }}
+  rejection-clauses:
+    description: "Number of rejection （废标） clauses found (empty if the report could not be produced)"
+    value: ${{ steps.run.outputs.rejection-clauses }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install tenderguard-cn
+      shell: bash
+      env:
+        TG_VERSION: ${{ inputs.version }}
+        TG_EXTRAS: ${{ inputs.extras }}
+      run: |
+        set -euo pipefail
+        if [[ -n "$TG_VERSION" && ! "$TG_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._+!-]*$ ]]; then
+          echo "::error::invalid version input: $TG_VERSION"
+          exit 2
+        fi
+        TG_EXTRAS="${TG_EXTRAS//[[:space:]]/}"
+        if [[ -n "$TG_EXTRAS" && ! "$TG_EXTRAS" =~ ^[a-z]+(-[a-z]+)*(,[a-z]+(-[a-z]+)*)*$ ]]; then
+          echo "::error::invalid extras input: $TG_EXTRAS"
+          exit 2
+        fi
+        spec="tenderguard-cn"
+        if [[ -n "$TG_EXTRAS" ]]; then
+          spec="${spec}[${TG_EXTRAS}]"
+        fi
+        if [[ -n "$TG_VERSION" ]]; then
+          spec="${spec}==${TG_VERSION}"
+        fi
+        echo "Installing ${spec}"
+        python -m pip install --disable-pip-version-check "$spec"
+        tenderguard --version
+
+    - name: Run TenderGuard
+      id: run
+      shell: bash
+      # The check itself may legitimately fail (exit 1/2). Keep going so the
+      # report is uploaded and summarised, then re-exit with the same code in
+      # the final gate step.
+      continue-on-error: true
+      env:
+        TG_MODE: ${{ inputs.mode }}
+        TG_FILE: ${{ inputs.file }}
+        TG_ROLE: ${{ inputs.role }}
+        TG_TENDER_FILE: ${{ inputs.tender-file }}
+        TG_BID_FILE: ${{ inputs.bid-file }}
+        TG_AMENDMENT_FILES: ${{ inputs.amendment-files }}
+        TG_BID_EXTRA_FILES: ${{ inputs.bid-extra-files }}
+        TG_SECTION: ${{ inputs.section }}
+        TG_FAIL_ON: ${{ inputs.fail-on }}
+        TG_STRICT: ${{ inputs.strict }}
+        TG_REPORT_DIR: ${{ inputs.report-dir }}
+      run: bash "${{ github.action_path }}/scripts/run.sh"
+
+    - name: Upload report artifact
+      if: ${{ always() && inputs.upload-artifact == 'true' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.report-dir }}
+        if-no-files-found: ignore
+
+    - name: Propagate TenderGuard exit code
+      if: ${{ always() }}
+      shell: bash
+      env:
+        TG_EXIT_CODE: ${{ steps.run.outputs.exit-code }}
+      run: |
+        code="${TG_EXIT_CODE:-}"
+        if [[ -z "$code" ]]; then
+          echo "::error::TenderGuard did not report an exit code (the run step failed before checking). Failing with exit code 2."
+          exit 2
+        fi
+        if [[ "$code" != "0" ]]; then
+          echo "::error::TenderGuard check failed with exit code ${code} (1 = findings at/above fail-on, 2 = usage/parse error). See the job summary and the report artifact."
+        fi
+        exit "$code"
