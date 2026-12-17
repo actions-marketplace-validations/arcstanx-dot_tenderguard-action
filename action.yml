@@ -1,5 +1,5 @@
 name: "TenderGuard-CN Check"
-description: "Offline compliance check for Chinese tender/bid documents in CI: rejection risks, inconsistencies, placeholders. No uploads, no API key."
+description: "Offline compliance check for Chinese tender/bid documents in CI. No uploads, no API key."
 author: "arcstanx-dot"
 branding:
   icon: "shield"
