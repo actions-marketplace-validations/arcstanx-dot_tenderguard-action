@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TenderGuard-CN Check"
+abstract: "GitHub Action for offline compliance checks of Chinese tender/bid documents in CI."
+type: software
+authors:
+  - name: "arcstanx-dot"
+repository-code: "https://github.com/arcstanx-dot/tenderguard-action"
+url: "https://github.com/arcstanx-dot/tenderguard-action"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-17"
+keywords:
+  - "github-action"
+  - "tender"
+  - "bid"
+  - "compliance"
+  - "ci"

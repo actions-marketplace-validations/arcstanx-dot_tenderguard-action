@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1 — 2026-12-17
 
 - Initial composite action: `check` (single document, `--role`) and
   `compare` (tender vs bid, amendments, extra bid files, section) modes.

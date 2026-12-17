@@ -7,6 +7,16 @@
 > ⚠️ 隐私提醒：GitHub-hosted runner 会检出你的仓库文件。真实标书请放在
 > **私有仓库**，或使用 self-hosted runner；不要把含敏感信息的标书提交到公开仓库。
 
+## 项目事实 / At a glance
+
+| | |
+| --- | --- |
+| 版本 Version | v1，已上 GitHub Marketplace（TenderGuard-CN Check） |
+| 引擎 Engine | [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)（PyPI，189 测试） |
+| 测试 Tests | 18 个自动化测试 + CI 自测样例 |
+| 隐私 Privacy | 离线确定性规则，不调外部 API、无需 API Key |
+| 机器可读摘要 | [`llms.txt`](llms.txt) · [`CITATION.cff`](CITATION.cff) |
+
 ## 快速开始
 
 单文件检查（投标文件形式要件、占位符、金额大小写等）：
