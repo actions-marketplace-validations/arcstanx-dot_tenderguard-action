@@ -2,18 +2,24 @@
 
 在 CI 里自动检查中文招投标文件：废标风险、全文一致性冲突、占位符残留，
 每条发现带原文证据。基于 [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)
-（PyPI: `tenderguard-cn`），离线确定性规则，不上传文件、不调外部 API、无需 API Key。
+（PyPI: `tenderguard-cn`），离线确定性规则：引擎不把文档发给任何外部服务、不调外部 API、无需 API Key（安装引擎需从 PyPI 下载；报告默认上传为 artifact，见隐私提醒）。
 
-> ⚠️ 隐私提醒：GitHub-hosted runner 会检出你的仓库文件。真实标书请放在
-> **私有仓库**，或使用 self-hosted runner；不要把含敏感信息的标书提交到公开仓库。
+> ⚠️ 隐私提醒：GitHub-hosted runner 会检出你的仓库文件；报告（含原文证据摘录）
+> 默认写入 job summary 并上传为 workflow artifact，能看到该 workflow run 的人
+> 就能看到报告。真实标书请放在**私有仓库**，或使用 self-hosted runner 并设
+> `upload-artifact: "false"`；不要把含敏感信息的标书提交到公开仓库。
+
+![TenderGuard Action 引擎真实输出：对照覆盖表与高危发现](assets/demo.png)
+
+*真实运行输出（虚构样例）：CI 里同一份报告写入 job summary 并上传 artifact，`fail-on: high` 可拦截 PR。*
 
 ## 项目事实 / At a glance
 
 | | |
 | --- | --- |
 | 版本 Version | v1，已上 GitHub Marketplace（TenderGuard-CN Check） |
-| 引擎 Engine | [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)（PyPI，189 测试） |
-| 测试 Tests | 18 个自动化测试 + CI 自测样例 |
+| 引擎 Engine | [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)（PyPI，207 测试） |
+| 测试 Tests | 51 个自动化测试 + CI 自测样例 |
 | 隐私 Privacy | 离线确定性规则，不调外部 API、无需 API Key |
 | 机器可读摘要 | [`llms.txt`](llms.txt) · [`CITATION.cff`](CITATION.cff) |
 
@@ -65,7 +71,8 @@ jobs:
 2. `pip install tenderguard-cn[all]`（PDF/DOCX/XLSX 解析；可 pin 版本）。
 3. 运行一次检查，同时产出 `report.md` / `report.json` / `report.html`。
 4. Markdown 报告写入 job summary；报告目录上传为 artifact
-   （**检查失败时也会上传**，方便下载复盘）。
+   （**有报告时检查失败也会上传**，方便下载复盘；用法错误会生成一份
+   说明原因的诊断报告。artifact 上传本身失败也会使 job 失败）。
 5. 退出码原样透传，job 的成败与 CLI 一致：
 
 | 退出码 | 含义 |
@@ -75,7 +82,8 @@ jobs:
 | `2` | 用法错误，或文档解析不完整（如扫描件 PDF）无法给出结论 |
 
 `fail-on: never` 时只报告不拦截发现，但解析不完整仍以 `2` 失败——
-“没查成”永远不会被当成“查过了没问题”。
+“没查成”永远不会被当成“查过了没问题”。CLI 若以 0/1/2 以外的码退出
+（崩溃、被杀、二进制缺失），action 归一化为 `2`，不会误报成有发现。
 
 ## 输入
 
@@ -145,12 +153,18 @@ Run offline compliance checks for Chinese tender/bid documents in CI:
 rejection （废标） risks, cross-document inconsistencies, and leftover
 placeholders — every finding with source evidence. Powered by
 [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)
-(PyPI: `tenderguard-cn`). Deterministic rules only: no uploads, no
-external APIs, no API key.
+(PyPI: `tenderguard-cn`). Deterministic rules only: the engine sends
+documents to no external service, calls no external APIs, and needs no
+API key (installing the engine downloads from PyPI; the report is
+uploaded as a workflow artifact by default — see the privacy note).
 
-> ⚠️ Privacy: GitHub-hosted runners check out your repository. Keep real
-> bid documents in a **private repository** or use a self-hosted runner;
-> never commit sensitive documents to a public repo.
+> ⚠️ Privacy: GitHub-hosted runners check out your repository, and the
+> report (with source-evidence excerpts) is written to the job summary
+> and uploaded as a workflow artifact by default — anyone who can see
+> the workflow run can see the report. Keep real bid documents in a
+> **private repository**, or use a self-hosted runner with
+> `upload-artifact: "false"`; never commit sensitive documents to a
+> public repo.
 
 ## Quick start
 
@@ -183,7 +197,9 @@ section above and [`examples/compare.yml`](examples/compare.yml).
 2. Installs `tenderguard-cn[all]` from PyPI (version pinnable).
 3. Runs one check producing `report.md`, `report.json`, and `report.html`.
 4. Writes the Markdown report to the job summary and uploads the report
-   directory as an artifact — **even when the check fails**.
+   directory as an artifact — **even when the check fails**, as long as
+   a report exists (usage errors produce a diagnostic report; an
+   artifact-upload failure itself also fails the job).
 5. Propagates the CLI exit code unchanged:
 
 | Exit code | Meaning |
@@ -194,7 +210,8 @@ section above and [`examples/compare.yml`](examples/compare.yml).
 
 With `fail-on: never` findings never fail the job, but an unparseable
 document still fails with `2` — "could not check" is never reported as
-"checked and clean".
+"checked and clean". A CLI exit code outside 0/1/2 (crash, killed,
+missing binary) is normalised to `2`.
 
 Inputs and outputs are documented in the tables above (input names are
 language-neutral). Local development: `pip install pytest pyyaml &&
