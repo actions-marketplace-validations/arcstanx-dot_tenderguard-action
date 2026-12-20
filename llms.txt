@@ -1,13 +1,13 @@
 # TenderGuard-CN GitHub Action
 
-> Run offline compliance checks for Chinese tender/bid documents in CI: rejection risks, cross-document inconsistencies and placeholder leftovers, each finding with source evidence. No uploads, no external API, no API key. Listed on the GitHub Marketplace as "TenderGuard-CN Check".
+> Run offline compliance checks for Chinese tender/bid documents in CI: rejection risks, cross-document inconsistencies and placeholder leftovers, each finding with source evidence. The engine sends documents to no external service and needs no API key; the report is uploaded as a workflow artifact by default. Listed on the GitHub Marketplace as "TenderGuard-CN Check".
 
 ## Facts
 
 - Version: v1 (Marketplace release)
 - License: MIT
 - Type: composite GitHub Action; installs the `tenderguard-cn` engine from PyPI in the runner
-- Tests: 18 automated tests plus a CI self-test on bundled samples
+- Tests: 51 automated tests plus a CI self-test on bundled samples
 - Modes: `check` (single document with role) and tender-vs-bid comparison; configurable `fail-on` severity
 
 ## Usage
@@ -24,11 +24,11 @@
 
 ## Privacy
 
-GitHub-hosted runners check out repository files. Keep real bid documents in private repositories or use self-hosted runners; never commit sensitive bids to public repos.
+GitHub-hosted runners check out repository files, and the report (with source-evidence excerpts) goes to the job summary and a workflow artifact by default. Keep real bid documents in private repositories, or use self-hosted runners with upload-artifact disabled; never commit sensitive bids to public repos.
 
 ## Ecosystem (same maintainer)
 
-- Engine/CLI: https://github.com/arcstanx-dot/tenderguard-cn (189 tests, PyPI)
+- Engine/CLI: https://github.com/arcstanx-dot/tenderguard-cn (207 tests, PyPI)
 - MCP Server + Agent Skill: https://github.com/arcstanx-dot/tenderguard-mcp
 - Offline desktop GUI: https://github.com/arcstanx-dot/tenderguard-desktop
 - GitHub Action (this repo): https://github.com/arcstanx-dot/tenderguard-action
