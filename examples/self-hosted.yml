@@ -1,0 +1,41 @@
+# For bid teams that cannot let documents leave their own network.
+# Copy this file to .github/workflows/ in the repository that holds the
+# bid documents, then adjust the runner labels and file path.
+#
+# Notes:
+# - The job runs only on a runner you operate; replace the labels below
+#   with labels that match that runner.
+# - upload-artifact: false keeps the report on the runner instead of
+#   uploading it as a workflow artifact. The Markdown report is still
+#   written to the job summary, which is visible to anyone who can view
+#   this repository's Actions runs, so keep repository access restricted.
+# - persist-credentials: false stops actions/checkout from leaving the
+#   workflow token in .git/config on the self-hosted runner.
+name: tenderguard-self-hosted
+
+on:
+  push:
+    paths:
+      - "bid/**"
+  pull_request:
+    paths:
+      - "bid/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: arcstanx-dot/tenderguard-action@v0.1.2
+        with:
+          mode: check
+          file: bid/proposal.md
+          role: bid
+          fail-on: error
+          upload-artifact: false
+          report-dir: tenderguard-report
