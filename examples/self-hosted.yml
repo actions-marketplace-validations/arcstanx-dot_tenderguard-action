@@ -1,6 +1,7 @@
 # For bid teams that cannot let documents leave their own network.
-# Copy this file to .github/workflows/ in the repository that holds the
-# bid documents, then adjust the runner labels and file path.
+# Contributed by @dantebo3010 in PR #2. Copy this file to
+# .github/workflows/ in the (private) repository that holds the bid
+# documents, then adjust the runner labels and file path.
 #
 # Notes:
 # - The job runs only on a runner you operate; replace the labels below
@@ -11,15 +12,15 @@
 #   this repository's Actions runs, so keep repository access restricted.
 # - persist-credentials: false stops actions/checkout from leaving the
 #   workflow token in .git/config on the self-hosted runner.
+# - No pull_request trigger on purpose: untrusted fork PRs must never
+#   run on a self-hosted runner. Push / manual dispatch only.
 name: tenderguard-self-hosted
 
 on:
   push:
     paths:
       - "bid/**"
-  pull_request:
-    paths:
-      - "bid/**"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,11 +32,23 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: arcstanx-dot/tenderguard-action@v0.1.2
+      - name: Check bid document
+        id: tenderguard
+        uses: arcstanx-dot/tenderguard-action@v1
         with:
           mode: check
           file: bid/proposal.md
           role: bid
-          fail-on: error
-          upload-artifact: false
+          fail-on: high        # high | warning | never
+          upload-artifact: false   # report stays on this runner
           report-dir: tenderguard-report
+
+      # Runs even when the check fails (exit 1/2): the report files are in
+      # the workspace on the runner, and the counts/exit code are outputs.
+      - name: Show where the report landed
+        if: always()
+        run: |
+          echo "exit-code=${{ steps.tenderguard.outputs.exit-code }}"
+          echo "high=${{ steps.tenderguard.outputs.high }} warning=${{ steps.tenderguard.outputs.warning }}"
+          ls -la tenderguard-report/
+          echo "Full report: tenderguard-report/report.md (also in the job summary)"

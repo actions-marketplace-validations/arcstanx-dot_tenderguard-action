@@ -1,6 +1,8 @@
+tenderguard-report/
+tenderguard-compare-report/
 __pycache__/
-*.pyc
 .pytest_cache/
+*.pyc
 dist/
 build/
 *.egg-info/

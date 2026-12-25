@@ -7,7 +7,7 @@
 - Version: v1 (Marketplace release)
 - License: MIT
 - Type: composite GitHub Action; installs the `tenderguard-cn` engine from PyPI in the runner
-- Tests: 51 automated tests plus a CI self-test on bundled samples
+- Tests: 55 automated tests plus a CI self-test on bundled samples
 - Modes: `check` (single document with role) and tender-vs-bid comparison; configurable `fail-on` severity
 
 ## Usage
@@ -36,4 +36,4 @@ GitHub-hosted runners check out repository files, and the report (with source-ev
 
 ## Maintenance
 
-Single maintainer (arcstanx-dot). See CHANGELOG.md. Report issues with synthetic samples only.
+Maintainer: arcstanx-dot. Contributor: @dantebo3010 (PR #2, self-hosted example). See CHANGELOG.md. Report issues with synthetic samples only.

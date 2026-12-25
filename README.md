@@ -19,7 +19,7 @@
 | --- | --- |
 | 版本 Version | v1，已上 GitHub Marketplace（TenderGuard-CN Check） |
 | 引擎 Engine | [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)（PyPI，207 测试） |
-| 测试 Tests | 51 个自动化测试 + CI 自测样例 |
+| 测试 Tests | 55 个自动化测试 + CI 自测样例 |
 | 隐私 Privacy | 离线确定性规则，不调外部 API、无需 API Key |
 | 机器可读摘要 | [`llms.txt`](llms.txt) · [`CITATION.cff`](CITATION.cff) |
 
@@ -59,8 +59,11 @@ jobs:
           strict: "true"
 ```
 
-完整示例见 [`examples/check.yml`](examples/check.yml) 与
-[`examples/compare.yml`](examples/compare.yml)；虚构样例文档在
+完整示例见 [`examples/check.yml`](examples/check.yml)、
+[`examples/compare.yml`](examples/compare.yml) 与
+[`examples/self-hosted.yml`](examples/self-hosted.yml)（self-hosted
+runner + `upload-artifact: "false"`，报告不离开内网 runner，由
+[@dantebo3010](https://github.com/dantebo3010) 在 PR #2 贡献并已合并）；虚构样例文档在
 [`examples/sample-tender.md`](examples/sample-tender.md) /
 [`examples/sample-bid.md`](examples/sample-bid.md)（故意埋了超限价、
 大小写不一致、工期超期与占位符）。
@@ -141,6 +144,19 @@ python -m pytest tests -q
 - 扫描件 PDF 若无文本层会解析不完整并以退出码 `2` 失败，不会误报通过。
 - 引擎能力与规则细节见 [TenderGuard-CN](https://github.com/arcstanx-dot/tenderguard-cn)。
 
+## 贡献者 / Contributors
+
+感谢每一位真实贡献者（按合并顺序）：
+
+- [@dantebo3010](https://github.com/dantebo3010) — PR #2：
+  [`examples/self-hosted.yml`](examples/self-hosted.yml)，
+  self-hosted runner + 关闭 artifact 上传的完整示例，
+  让含证据摘录的报告留在内网 runner 上。
+
+想贡献？先看 open issues（带 `good first issue` 标签的适合上手），
+一个 PR 只做一件事，附测试或可复现的虚构样例；真实标书内容不要
+贴进 issue/PR。
+
 ## License
 
 [MIT](LICENSE)
@@ -216,6 +232,17 @@ missing binary) is normalised to `2`.
 Inputs and outputs are documented in the tables above (input names are
 language-neutral). Local development: `pip install pytest pyyaml &&
 python -m pytest tests -q`.
+
+## Contributors
+
+- [@dantebo3010](https://github.com/dantebo3010) — PR #2:
+  [`examples/self-hosted.yml`](examples/self-hosted.yml), the
+  self-hosted runner example with artifact upload disabled so reports
+  (with evidence excerpts) stay on your own runner.
+
+Contributions welcome: start from the open issues (`good first issue`
+is a good entry point), one change per PR, with tests or a fictional
+reproduction sample — never paste real bid documents.
 
 ## License
 
