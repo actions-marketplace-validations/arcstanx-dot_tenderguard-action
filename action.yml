@@ -1,5 +1,5 @@
 name: "TenderGuard-CN Check"
-description: "Offline compliance check for Chinese tender/bid documents in CI. No uploads, no API key."
+description: "Offline compliance check for Chinese tender/bid documents in CI. No API key."
 author: "arcstanx-dot"
 branding:
   icon: "shield"
@@ -63,7 +63,7 @@ inputs:
     required: false
     default: "tenderguard-report"
   upload-artifact:
-    description: "Upload the report directory as a workflow artifact (even when the check fails)"
+    description: "Upload the report directory as a workflow artifact (when a report exists, even if the check fails; an upload failure also fails the job)"
     required: false
     default: "true"
   artifact-name:
@@ -74,16 +74,16 @@ inputs:
 outputs:
   exit-code:
     description: "TenderGuard exit code: 0 = pass, 1 = findings at/above fail-on (or partial coverage with strict), 2 = usage error or document could not be fully parsed"
-    value: ${{ steps.run.outputs.exit-code }}
+    value: ${{ steps.run.outputs.exit-code || '2' }}
   report-md:
     description: "Path to the Markdown report"
-    value: ${{ steps.run.outputs.report-md }}
+    value: ${{ steps.run.outputs.report-md || format('{0}/report.md', inputs.report-dir) }}
   report-json:
     description: "Path to the JSON report"
-    value: ${{ steps.run.outputs.report-json }}
+    value: ${{ steps.run.outputs.report-json || format('{0}/report.json', inputs.report-dir) }}
   report-html:
     description: "Path to the single-file HTML report"
-    value: ${{ steps.run.outputs.report-html }}
+    value: ${{ steps.run.outputs.report-html || format('{0}/report.html', inputs.report-dir) }}
   high:
     description: "Number of high-severity findings (empty if the report could not be produced)"
     value: ${{ steps.run.outputs.high }}
@@ -107,17 +107,52 @@ runs:
       env:
         TG_VERSION: ${{ inputs.version }}
         TG_EXTRAS: ${{ inputs.extras }}
+        TG_UPLOAD_ARTIFACT: ${{ inputs.upload-artifact }}
+        TG_ARTIFACT_NAME: ${{ inputs.artifact-name }}
       run: |
         set -euo pipefail
+        # Never echo raw input in an ::error:: line: a value containing a
+        # newline could inject further workflow commands.
         if [[ -n "$TG_VERSION" && ! "$TG_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9._+!-]*$ ]]; then
-          echo "::error::invalid version input: $TG_VERSION"
+          echo "::error::invalid version input (expected a plain version like 0.4.0)"
           exit 2
         fi
         TG_EXTRAS="${TG_EXTRAS//[[:space:]]/}"
-        if [[ -n "$TG_EXTRAS" && ! "$TG_EXTRAS" =~ ^[a-z]+(-[a-z]+)*(,[a-z]+(-[a-z]+)*)*$ ]]; then
-          echo "::error::invalid extras input: $TG_EXTRAS"
-          exit 2
+        if [[ -n "$TG_EXTRAS" ]]; then
+          # Allowlist, not just a shape check: pip only warns (exit 0) on
+          # an unknown extra, so a typo like "al" or "pdfs" would silently
+          # install without the document parsers.
+          IFS=',' read -ra tg_extras_list <<<"$TG_EXTRAS"
+          for tg_extra in "${tg_extras_list[@]}"; do
+            case "$tg_extra" in
+              all | pdf | pdf-mupdf | docx | xlsx) ;;
+              *)
+                echo "::error::invalid extras input (expected a comma-separated subset of: all, pdf, pdf-mupdf, docx, xlsx)"
+                exit 2
+                ;;
+            esac
+          done
         fi
+        # upload-artifact is compared case-insensitively in the upload
+        # step's `if:`; anything else (e.g. a typo) would silently skip
+        # the upload, so reject it here. Likewise reject artifact names
+        # upload-artifact would refuse, before they can fail the job
+        # after an otherwise passing check.
+        case "$(printf '%s' "$TG_UPLOAD_ARTIFACT" | tr '[:upper:]' '[:lower:]')" in
+          true)
+            case "$TG_ARTIFACT_NAME" in
+              "" | *'"'* | *:* | *'<'* | *'>'* | *'|'* | *'*'* | *'?'* | *'\'* | */* | *$'\n'* | *$'\r'*)
+                echo "::error::invalid artifact-name input (must be non-empty and contain none of \" : < > | * ? \\ / or newlines)"
+                exit 2
+                ;;
+            esac
+            ;;
+          false) ;;
+          *)
+            echo "::error::invalid upload-artifact input (expected: true, false)"
+            exit 2
+            ;;
+        esac
         spec="tenderguard-cn"
         if [[ -n "$TG_EXTRAS" ]]; then
           spec="${spec}[${TG_EXTRAS}]"
@@ -165,10 +200,13 @@ runs:
         TG_EXIT_CODE: ${{ steps.run.outputs.exit-code }}
       run: |
         code="${TG_EXIT_CODE:-}"
-        if [[ -z "$code" ]]; then
-          echo "::error::TenderGuard did not report an exit code (the run step failed before checking). Failing with exit code 2."
-          exit 2
-        fi
+        case "$code" in
+          0 | 1 | 2) ;;
+          *)
+            echo "::error::TenderGuard did not report a valid exit code (the run step failed before checking). Failing with exit code 2."
+            exit 2
+            ;;
+        esac
         if [[ "$code" != "0" ]]; then
           echo "::error::TenderGuard check failed with exit code ${code} (1 = findings at/above fail-on, 2 = usage/parse error). See the job summary and the report artifact."
         fi
